@@ -1,0 +1,17 @@
+00_EP - Position placement information
+01_EM - Movement model placement information
+02_EM - Map jump placement information
+03_EB - Background placement information
+04_ES - Static model placement information
+05_EA - Action event placement information
+06_EA - Encounter placement information
+07_ET - Trainer placement information
+08_EG - Gimmick encounter placement information
+09_ET - Traffic placement information
+10_EI - Item placement information
+11_EB - Berry placement information
+12_FS - Fishing spot placement information
+13_FS - Finder spot placement information
+14_EM - Pokémon interaction placement information
+15_PR - Rock pushing information
+16_ES - Environmental sound placement information
