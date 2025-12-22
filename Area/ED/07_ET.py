@@ -5,69 +5,109 @@ import sys
 from typing import Dict, Any, List
 
 HEADER_SIZE = 4
-
-UNPACK_FORMAT = "<8I"
-ENTRY_SIZE = struct.calcsize(UNPACK_FORMAT)
-
-PACK_FORMAT = UNPACK_FORMAT
+TRAINER_STRUCT = "<I 3f 4f 13I"
+ENTRY_SIZE = struct.calcsize(TRAINER_STRUCT)
 
 
 def parse_entry(blob: bytes) -> Dict[str, Any]:
-    values = struct.unpack(UNPACK_FORMAT, blob)
+    values = struct.unpack(TRAINER_STRUCT, blob)
     it = iter(values)
 
     return {
-        "model_id": next(it),
-        "appearance": next(it),
-        "walk_id": next(it),
-        "emote_id": next(it),
-        "script_id": next(it),
+        "type": next(it),
+        "position": [next(it), next(it), next(it)],
+        "quaternion": [next(it), next(it), next(it), next(it)],
         "romVersion": next(it),
-        "weatherBit": next(it),
-        "timezoneBit": next(it),
+        "flagwork": next(it),
+        "flagwork_num": next(it),
+        "eventID": next(it),
+        "characterId": next(it),
+        "scriptID": next(it),
+        "alias": next(it),
+        "moveDataOffset": next(it),
+        "talkCollisionOffset": next(it),
+        "collisionOffset": next(it),
+        "signalOffset": next(it),
+        "pathCoreOffset": next(it),
+        "pathPointOffset": next(it),
     }
 
 
 def pack_entry(entry: Dict[str, Any]) -> bytes:
     return struct.pack(
-        PACK_FORMAT,
-        int(entry.get("model_id", 0)),
-        int(entry.get("appearance", 0)),
-        int(entry.get("walk_id", 0)),
-        int(entry.get("emote_id", 0)),
-        int(entry.get("script_id", 0)),
+        TRAINER_STRUCT,
+        int(entry.get("type", 0)),
+
+        float(entry.get("position", [0, 0, 0])[0]),
+        float(entry.get("position", [0, 0, 0])[1]),
+        float(entry.get("position", [0, 0, 0])[2]),
+
+        float(entry.get("quaternion", [0, 0, 0, 1])[0]),
+        float(entry.get("quaternion", [0, 0, 0, 1])[1]),
+        float(entry.get("quaternion", [0, 0, 0, 1])[2]),
+        float(entry.get("quaternion", [0, 0, 0, 1])[3]),
+
         int(entry.get("romVersion", 0)),
-        int(entry.get("weatherBit", 0)),
-        int(entry.get("timezoneBit", 0)),
+        int(entry.get("flagwork", 0)),
+        int(entry.get("flagwork_num", 0)),
+        int(entry.get("eventID", 0)),
+        int(entry.get("characterId", 0)),
+        int(entry.get("scriptID", 0)),
+        int(entry.get("alias", 0)),
+        int(entry.get("moveDataOffset", 0)),
+        int(entry.get("talkCollisionOffset", 0)),
+        int(entry.get("collisionOffset", 0)),
+        int(entry.get("signalOffset", 0)),
+        int(entry.get("pathCoreOffset", 0)),
+        int(entry.get("pathPointOffset", 0)),
     )
 
 
 def bin_to_json(path: str) -> str:
-    data = open(path, "rb").read()
+    with open(path, "rb") as f:
+        data = f.read()
+
     num = struct.unpack_from("<I", data, 0)[0]
+    offset = HEADER_SIZE
 
     entries: List[Dict[str, Any]] = []
-    offset = HEADER_SIZE
 
     for _ in range(num):
         blob = data[offset:offset + ENTRY_SIZE]
+        if len(blob) != ENTRY_SIZE:
+            raise ValueError("Unexpected EOF while reading TrainerData")
+
         entries.append(parse_entry(blob))
         offset += ENTRY_SIZE
 
     out = os.path.splitext(path)[0] + ".json"
-    json.dump({"num": num, "data": entries}, open(out, "w", encoding="utf-8"), indent=2)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "num": num,
+                "data": entries
+            },
+            f,
+            indent=2
+        )
+
     return out
 
 
 def json_to_bin(path: str) -> str:
-    root = json.load(open(path, "r", encoding="utf-8"))
+    with open(path, "r", encoding="utf-8") as f:
+        root = json.load(f)
+
     entries = root.get("data", [])
+    num = len(entries)
 
     blobs = b"".join(pack_entry(e) for e in entries)
-    data = struct.pack("<I", len(entries)) + blobs
+    data = struct.pack("<I", num) + blobs
 
     out = os.path.splitext(path)[0] + ".bin"
-    open(out, "wb").write(data)
+    with open(out, "wb") as f:
+        f.write(data)
+
     return out
 
 
